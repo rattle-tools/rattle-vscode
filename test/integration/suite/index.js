@@ -57,6 +57,22 @@ test("Verify puts the compiler's proof error into the Problems panel", async () 
   assert.strictEqual(vscode.languages.getDiagnostics(uri).length, 0);
 });
 
+test("antt language server wiring: a configured server's diagnostics reach the Problems panel", async () => {
+  await activate();
+  const c = vscode.workspace.getConfiguration("rattle");
+  const uri = vscode.Uri.file(path.join(ws(), "sample.antt"));
+  try {
+    await c.update("anttLanguageServer.path", path.join(ws(), "fake-antt-lsp.js"), vscode.ConfigurationTarget.Workspace);
+    await vscode.workspace.openTextDocument(uri);
+    let diags = [];
+    for (let i = 0; i < 100 && diags.length === 0; i++) { await sleep(200); diags = vscode.languages.getDiagnostics(uri); }
+    assert.ok(diags.length >= 1, "diagnostic from the fake language server");
+    assert.strictEqual(diags[0].message, "fake antt diagnostic");
+  } finally {
+    await c.update("anttLanguageServer.path", undefined, vscode.ConfigurationTarget.Workspace);
+  }
+});
+
 exports.run = async () => {
   let failed = 0;
   for (const [name, fn] of tests) {

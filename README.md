@@ -16,7 +16,7 @@ untrusted code. This extension is an early version, not production ready.
 | `Rattle: Build`, `Verify Proofs`, `Build Package of Current File` through Bazel | exercised with a fake `bazel` in a real host; not yet against a real build inside the extension |
 | Compiler and Bazel errors in the Problems panel | tested in a real host with captured real compiler output |
 | Local, Docker and WSL execution | command construction unit-tested; Docker and WSL runs not yet exercised |
-| `antt lsp` for `.antt` files (experimental, off by default) | untested with a real `antt` binary |
+| `antt lsp` for `.antt` files (experimental, off by default) | client wiring tested in a real VS Code against a fake server; untested with a real `antt` binary |
 
 **What it does not have:** a language server for Rattle. Upstream has none; see
 [docs/architecture.md](docs/architecture.md). There is no completion, go-to-definition or hover for
@@ -27,7 +27,7 @@ discharged. The extension never passes `--unproved`.
 
 ## Requirements
 
-A Rattle toolchain: the [community archive or image](https://github.com/rattle-tools/rattle-toolchain)
+Visual Studio Code 1.91 or newer, and a Rattle toolchain: the [community archive or image](https://github.com/rattle-tools/rattle-toolchain)
 (Linux x86-64 with AVX2), Bazel 9.3.1 (Bazelisk works), and either a local toolchain or Docker.
 On Windows, use WSL (open the folder with the Remote - WSL extension, or set `rattle.execution` to `wsl`).
 
