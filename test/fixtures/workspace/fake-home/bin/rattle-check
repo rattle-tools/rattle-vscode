@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stands in for rattle-check in the extension-host test: reports the arguments it received as a compiler-style error.
+for last; do :; done
+echo "error: args: $*"
+echo " --> $last:2:17"
+exit 1

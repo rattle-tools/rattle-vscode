@@ -17,7 +17,7 @@ Module._load = function (request, ...rest) { return request === "vscode" ? vscod
 const ext = require("../dist/extension.js");
 const subs = [];
 ext.activate({ subscriptions: subs });
-const expected = ["rattle.build", "rattle.verify", "rattle.buildCurrentPackage", "rattle.detectToolchain", "rattle.showOutput", "rattle.clearDiagnostics"];
+const expected = ["rattle.build", "rattle.verify", "rattle.buildCurrentPackage", "rattle.checkFile", "rattle.verifyFile", "rattle.runFile", "rattle.detectToolchain", "rattle.showOutput", "rattle.clearDiagnostics"];
 const missing = expected.filter((c) => !calls.includes(c));
 if (missing.length) { console.error("FAIL missing commands:", missing); process.exit(1); }
 ext.deactivate();
