@@ -1,0 +1,195 @@
+{
+  "name": "rattle-vscode",
+  "displayName": "Rattle (unofficial)",
+  "description": "Unofficial community support for the Rattle language and AnTT: syntax highlighting, snippets, toolchain detection, Bazel build/verify commands and compiler diagnostics.",
+  "version": "0.1.0",
+  "publisher": "rattle-tools",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rattle-tools/rattle-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rattle-tools/rattle-vscode/issues"
+  },
+  "homepage": "https://github.com/rattle-tools/rattle-vscode#readme",
+  "keywords": [
+    "rattle",
+    "antt",
+    "formal verification",
+    "bazel"
+  ],
+  "categories": [
+    "Programming Languages",
+    "Snippets",
+    "Other"
+  ],
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Build and verify commands run Bazel and the Rattle compiler, which upstream says must not be used on untrusted code. They are disabled in untrusted workspaces."
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "rattle",
+        "aliases": [
+          "Rattle"
+        ],
+        "extensions": [
+          ".rt"
+        ],
+        "configuration": "./language-configuration/rattle.json"
+      },
+      {
+        "id": "antt",
+        "aliases": [
+          "AnTT"
+        ],
+        "extensions": [
+          ".antt"
+        ],
+        "configuration": "./language-configuration/antt.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "rattle",
+        "scopeName": "source.rattle",
+        "path": "./syntaxes/rattle.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.antt.rattle": "antt"
+        }
+      },
+      {
+        "language": "antt",
+        "scopeName": "source.antt",
+        "path": "./syntaxes/antt.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "rattle",
+        "path": "./snippets/rattle.json"
+      },
+      {
+        "language": "antt",
+        "path": "./snippets/antt.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "rattle.build",
+        "title": "Rattle: Build (Bazel)"
+      },
+      {
+        "command": "rattle.verify",
+        "title": "Rattle: Verify Proofs (Bazel build of the target)"
+      },
+      {
+        "command": "rattle.buildCurrentPackage",
+        "title": "Rattle: Build Package of Current File"
+      },
+      {
+        "command": "rattle.detectToolchain",
+        "title": "Rattle: Detect Toolchain"
+      },
+      {
+        "command": "rattle.showOutput",
+        "title": "Rattle: Show Output"
+      },
+      {
+        "command": "rattle.clearDiagnostics",
+        "title": "Rattle: Clear Diagnostics"
+      }
+    ],
+    "configuration": {
+      "title": "Rattle",
+      "properties": {
+        "rattle.execution": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "local",
+            "docker",
+            "wsl"
+          ],
+          "default": "auto",
+          "markdownDescription": "Where to run Bazel. `auto` prefers a local toolchain, then Docker. `wsl` runs through `wsl.exe` (Windows only)."
+        },
+        "rattle.toolchain.home": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Toolchain directory (the folder containing `bin/rattle`). Empty: auto-detect from `RATTLE_HOME`, `PATH`, `/opt/rattle`."
+        },
+        "rattle.bazel.path": {
+          "type": "string",
+          "default": "bazel",
+          "description": "Bazel or Bazelisk executable."
+        },
+        "rattle.bazel.extraArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "--keep_going"
+          ],
+          "description": "Extra arguments for `bazel build`."
+        },
+        "rattle.build.target": {
+          "type": "string",
+          "default": "//...",
+          "description": "Bazel target pattern for Build and Verify."
+        },
+        "rattle.docker.image": {
+          "type": "string",
+          "default": "ghcr.io/rattle-tools/rattle:0.1.0",
+          "description": "Image used when execution is `docker`."
+        },
+        "rattle.wsl.distribution": {
+          "type": "string",
+          "default": "",
+          "description": "WSL distribution for `wsl` execution. Empty: the default distribution."
+        },
+        "rattle.anttLanguageServer.path": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "EXPERIMENTAL and untested with a real binary. Path to an `antt` executable; if set, `antt lsp` is started for `.antt` files. The community toolchain archive does not ship `antt`."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "lint": "tsc -p . --noEmit",
+    "test": "npm run compile && node --test \"out/test/unit/**/*.test.js\"",
+    "bundle": "esbuild src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --target=node18 --sourcemap",
+    "package": "npm run bundle && vsce package --no-dependencies",
+    "vscode:prepublish": "npm run bundle",
+    "test:smoke": "npm run bundle && node test/smoke-activate.js",
+    "test:integration": "npm run bundle && node test/integration/runTest.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.0.0",
+    "typescript": "^5.4.0",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.0.0",
+    "esbuild": "^0.24.0",
+    "@vscode/test-electron": "^2.4.0"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  }
+}

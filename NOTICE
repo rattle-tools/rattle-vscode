@@ -1,0 +1,10 @@
+rattle-vscode
+Copyright 2026 rattle-tools contributors. Apache License 2.0 (see LICENSE).
+
+Unofficial community extension. Not affiliated with, endorsed by, or supported by Anthropic PBC.
+
+syntaxes/antt.tmLanguage.json is copied unmodified from https://github.com/anthropics/rattle
+(antt/editors/antt.tmLanguage.json, commit 3237c1496bb7566637d2bacf51c67d8c984d4e56),
+Copyright 2026 Anthropic PBC, Apache License 2.0. It is generated upstream from antt_words.py.
+syntaxes/rattle.tmLanguage.json is written for this project; its keyword list follows
+rattle/compiler/syntax/src/keyword.rt at the same commit.

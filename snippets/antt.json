@@ -1,0 +1,35 @@
+{
+  "proof module header": {
+    "prefix": "proofs",
+    "description": "Standard proofs/Lib.antt header with the default tactic",
+    "body": [
+      "from RattleGenerated.Prelude use ThisTarget",
+      "mod proofs ⦃this_target : ThisTarget⦄ where",
+      "",
+      "pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic"
+    ]
+  },
+  "abbrev spec": {
+    "prefix": "abbrev",
+    "description": "Public abbreviation used in contracts",
+    "body": [
+      "abbrev pub ${1:name} : ${2:ℕ → ℕ → ℕ}",
+      "${1:name} ${3:x y} = ${0:x}"
+    ]
+  },
+  "specs imports": {
+    "prefix": "specsimp",
+    "description": "Common imports for specs/Lib.antt",
+    "body": [
+      "from Prim.Native.Nat use ℕ",
+      "from native.Bool use ltb",
+      "from std.Bool use cond"
+    ]
+  },
+  "line comment": {
+    "prefix": "cmt",
+    "body": [
+      "-- $0"
+    ]
+  }
+}

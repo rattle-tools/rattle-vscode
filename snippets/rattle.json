@@ -1,0 +1,86 @@
+{
+  "total function with contract": {
+    "prefix": "fnc",
+    "description": "Total function with requires/ensures (see the Rattle guide, 'Contracts')",
+    "body": [
+      "#[total]",
+      "pub fn ${1:name}(${2:x}: ${3:u8}) -> ${4:u8}",
+      "    requires { ${5:true} }",
+      "    ensures { result ≡ ${6:specs.expected} }",
+      "{",
+      "    $0",
+      "}"
+    ]
+  },
+  "function with ensures": {
+    "prefix": "fne",
+    "description": "Function with an ensures clause only",
+    "body": [
+      "pub fn ${1:name}(${2:x}: ${3:u8}) -> ${4:u8}",
+      "    ensures { result ≡ ${5:x} }",
+      "{",
+      "    $0",
+      "}"
+    ]
+  },
+  "never_panics main": {
+    "prefix": "mainnp",
+    "description": "main that never panics",
+    "body": [
+      "#[never_panics]",
+      "fn main() -> u8 {",
+      "    $0",
+      "    0",
+      "}"
+    ]
+  },
+  "Rust dialect program": {
+    "prefix": "rustdialect",
+    "description": "Rust-dialect program (memory-safety proofs, no functional contract)",
+    "body": [
+      "#![dialect(Rust)]",
+      "",
+      "use std::io::{self, Write};",
+      "use std::process::ExitCode;",
+      "",
+      "fn main() -> io::Result<ExitCode> {",
+      "    io::stdout().write_all(b\"${1:Hello}\\n\")?;",
+      "    Ok(ExitCode::SUCCESS)",
+      "}"
+    ]
+  },
+  "prove": {
+    "prefix": "prove",
+    "description": "Add a proof goal usable as known.prove",
+    "body": [
+      "prove! { ${1:left + right < 256} };"
+    ]
+  },
+  "ghost field": {
+    "prefix": "ghostf",
+    "description": "Ghost invariant field",
+    "body": [
+      "ghost ${1:name}: { ${2:n % 2 ≡ 0} },"
+    ]
+  },
+  "derive Drop struct": {
+    "prefix": "structd",
+    "description": "Struct deriving Drop",
+    "body": [
+      "#[derive(Drop)]",
+      "pub struct ${1:Name} {",
+      "    ${2:field}: ${3:u8},",
+      "}"
+    ]
+  },
+  "Model impl": {
+    "prefix": "modelimpl",
+    "description": "Model for a type (see the Rattle guide, 'Invariants and models')",
+    "body": [
+      "impl Model for ${1:Type} {",
+      "    ghost Value = { ${2:ℕ} };",
+      "    ghost ${1:Type} = { λ ${3:n}. ${3:n} };",
+      "}"
+    ]
+  }
+}

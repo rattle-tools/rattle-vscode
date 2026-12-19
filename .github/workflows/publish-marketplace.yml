@@ -1,0 +1,23 @@
+name: publish-marketplace
+# Manual only. Requires publisher `rattle-tools` and secret VSCE_PAT in the `marketplace` environment.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Released tag to publish, e.g. v0.1.0
+        required: true
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment: marketplace
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.tag }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run lint && npm test
+      - run: npx vsce publish --no-dependencies
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}

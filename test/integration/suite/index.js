@@ -1,0 +1,67 @@
+// Runs inside VS Code's extension host. Plain assert, no framework.
+const assert = require("assert");
+const path = require("path");
+const vscode = require("vscode");
+
+const tests = [];
+const test = (name, fn) => tests.push([name, fn]);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const activate = async () => {
+  const ext = vscode.extensions.getExtension("rattle-tools.rattle-vscode");
+  assert.ok(ext, "extension is loaded in the host");
+  await ext.activate();
+};
+const ws = () => vscode.workspace.workspaceFolders[0].uri.fsPath;
+
+test("language ids are recognised from file extensions", async () => {
+  const rt = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(ws(), "rejected/src/lib.rt")));
+  assert.strictEqual(rt.languageId, "rattle");
+  const antt = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(ws(), "sample.antt")));
+  assert.strictEqual(antt.languageId, "antt");
+});
+
+test("commands are registered", async () => {
+  await activate();
+  const all = await vscode.commands.getCommands(true);
+  for (const c of ["rattle.build", "rattle.verify", "rattle.buildCurrentPackage", "rattle.detectToolchain", "rattle.showOutput", "rattle.clearDiagnostics"]) {
+    assert.ok(all.includes(c), `missing ${c}`);
+  }
+});
+
+test("configuration defaults", async () => {
+  const c = vscode.workspace.getConfiguration("rattle");
+  assert.strictEqual(c.get("execution"), "auto", `execution=${c.get("execution")}`);
+  assert.strictEqual(c.get("build.target"), "//...", `build.target=${c.get("build.target")}`);
+  assert.deepStrictEqual(c.get("bazel.extraArgs"), ["--keep_going"]);
+});
+
+test("detectToolchain runs without throwing", async () => {
+  await vscode.commands.executeCommand("rattle.detectToolchain");
+});
+
+test("Verify puts the compiler's proof error into the Problems panel", async () => {
+  const c = vscode.workspace.getConfiguration("rattle");
+  await c.update("execution", "local", vscode.ConfigurationTarget.Workspace);
+  await c.update("bazel.path", path.join(ws(), "fake-bazel.sh"), vscode.ConfigurationTarget.Workspace);
+  const uri = vscode.Uri.file(path.join(ws(), "rejected/src/lib.rt"));
+  await vscode.commands.executeCommand("rattle.verify");
+  let diags = [];
+  for (let i = 0; i < 50 && diags.length === 0; i++) { await sleep(200); diags = vscode.languages.getDiagnostics(uri); }
+  assert.ok(diags.length >= 1, "diagnostic published for rejected/src/lib.rt");
+  const d = diags[0];
+  assert.strictEqual(d.severity, vscode.DiagnosticSeverity.Error);
+  assert.strictEqual(d.range.start.line, 4);
+  assert.match(d.message, /goal overflow_add-result/);
+  assert.strictEqual(d.source, "rattle");
+  await vscode.commands.executeCommand("rattle.clearDiagnostics");
+  assert.strictEqual(vscode.languages.getDiagnostics(uri).length, 0);
+});
+
+exports.run = async () => {
+  let failed = 0;
+  for (const [name, fn] of tests) {
+    try { await fn(); console.log(`PASS ${name}`); }
+    catch (e) { failed++; console.log(`FAIL ${name}\n  ${e && e.message}`); }
+  }
+  if (failed) throw new Error(`${failed} extension-host test(s) failed`);
+};

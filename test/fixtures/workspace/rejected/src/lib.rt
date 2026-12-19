@@ -1,0 +1,6 @@
+#[total]
+pub fn add(x: u8, y: u8) -> u8
+    ensures { result ≡ x + y }
+{
+    x + y
+}
