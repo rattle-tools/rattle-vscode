@@ -153,6 +153,9 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("rattle.clearDiagnostics", () => diagnostics.clear()),
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("rattle")) refreshToolchain();
+      if (e.affectsConfiguration("rattle.anttLanguageServer")) {
+        void servers.restart(output).catch((err) => output.appendLine(`[language server] ${err}`));
+      }
     }),
   );
 
