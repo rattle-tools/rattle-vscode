@@ -180,14 +180,14 @@
     "test:integration": "npm run bundle && node test/integration/runTest.js"
   },
   "devDependencies": {
-    "@types/node": "^20.0.0",
+    "@types/node": "^26.6.12",
     "@types/vscode": "^1.85.0",
-    "@vscode/vsce": "^3.0.0",
-    "typescript": "^5.4.0",
+    "@vscode/vsce": "^4.1.1",
+    "typescript": "^7.0.2",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.0.0",
-    "esbuild": "^0.24.0",
-    "@vscode/test-electron": "^2.4.0"
+    "esbuild": "^0.28.2",
+    "@vscode/test-electron": "^3.1.0"
   },
   "dependencies": {
     "vscode-languageclient": "^9.0.1"
