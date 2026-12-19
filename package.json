@@ -2,7 +2,7 @@
   "name": "rattle-vscode",
   "displayName": "Rattle (unofficial)",
   "description": "Unofficial community support for the Rattle language and AnTT: syntax highlighting, snippets, toolchain detection, Bazel build/verify commands and compiler diagnostics.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "rattle-tools",
   "license": "Apache-2.0",
   "repository": {
@@ -110,6 +110,18 @@
       {
         "command": "rattle.clearDiagnostics",
         "title": "Rattle: Clear Diagnostics"
+      },
+      {
+        "command": "rattle.checkFile",
+        "title": "Rattle: Check Current File"
+      },
+      {
+        "command": "rattle.verifyFile",
+        "title": "Rattle: Verify Current File (Proofs)"
+      },
+      {
+        "command": "rattle.runFile",
+        "title": "Rattle: Run Current File"
       }
     ],
     "configuration": {
@@ -165,6 +177,21 @@
           "type": "string",
           "default": "",
           "markdownDescription": "EXPERIMENTAL and untested with a real binary. Path to an `antt` executable; if set, `antt lsp` is started for `.antt` files. The community toolchain archive does not ship `antt`."
+        },
+        "rattle.cli.proved": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Make `Check` and `Run` verify proofs (`--proved`). Off: they use the wrapper's default mode, which is unproved in the slim and dev images and proved in the full image. Verify Current File always checks proofs."
+        },
+        "rattle.cli.release": {
+          "type": "boolean",
+          "default": false,
+          "description": "Pass --release (optimized build) to rattle-run."
+        },
+        "rattle.cli.dockerImage": {
+          "type": "string",
+          "default": "ghcr.io/rattle-tools/rattle:full",
+          "markdownDescription": "Image for the wrapper commands when execution is `docker`. Needs toolchain 0.2.0 or later (`slim` cannot verify proofs; `full` can)."
         }
       }
     }

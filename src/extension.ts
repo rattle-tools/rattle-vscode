@@ -6,12 +6,15 @@ import { detectToolchains, Toolchain, Probe } from "./core/toolchain";
 import { buildCommand, chooseExecution } from "./core/command";
 import { parseOutput } from "./core/diagnostics";
 import { LanguageServers } from "./languageServer";
+import { CliTool, CliTools, cliCommand, detectCli } from "./core/cli";
+import { Command } from "./core/command";
 
 let output: vscode.OutputChannel;
 let diagnostics: vscode.DiagnosticCollection;
 let status: vscode.StatusBarItem;
 let running: ReturnType<typeof spawn> | undefined;
 let toolchain: Toolchain | undefined;
+let cli: CliTools | undefined;
 
 function probe(): Probe {
   return {
@@ -27,12 +30,14 @@ function refreshToolchain(): Toolchain | undefined {
   const cfg = vscode.workspace.getConfiguration("rattle");
   const found = detectToolchains(cfg.get<string>("toolchain.home"), probe());
   toolchain = found[0];
+  cli = detectCli(cfg.get<string>("toolchain.home"), probe());
   status.text = toolchain
     ? `$(check) Rattle ${toolchain.version ?? "(" + toolchain.layout + ")"}`
     : "$(warning) Rattle: no local toolchain";
+  const wrappers = cli ? `\nrattle-run/build/check: ${cli.dir} (${cli.variant}, via ${cli.source})` : "\nrattle-run/build/check: not found (toolchain 0.2.0 or later has them)";
   status.tooltip = toolchain
-    ? `${toolchain.moduleRoot}\nfound via ${toolchain.source}`
-    : "No local Rattle toolchain found. Docker or WSL execution can still be used.";
+    ? `${toolchain.moduleRoot}\nfound via ${toolchain.source}${wrappers}`
+    : `No local Rattle toolchain found. Docker or WSL execution can still be used.${wrappers}`;
   status.show();
   return toolchain;
 }
@@ -64,6 +69,10 @@ async function runBuild(kind: "build" | "verify", target?: string): Promise<void
     gid: process.getgid?.(),
   });
 
+  await execute(cmd, kind, execution, folder.uri.fsPath);
+}
+
+async function execute(cmd: Command, kind: string, execution: string, workspaceRoot: string): Promise<void> {
   diagnostics.clear();
   output.clear();
   output.show(true);
@@ -84,7 +93,7 @@ async function runBuild(kind: "build" | "verify", target?: string): Promise<void
       running.on("error", (e) => { output.appendLine(`[error] could not start ${cmd.command}: ${e.message}`); });
       running.on("close", (code) => {
         running = undefined;
-        publish(captured, folder.uri.fsPath, cmd.containerRoot);
+        publish(captured, workspaceRoot, cmd.containerRoot);
         output.appendLine(`\n[${kind}] exited with code ${code}`);
         if (code === 0) void vscode.window.showInformationMessage(`Rattle ${kind} succeeded.`);
         else void vscode.window.showErrorMessage(`Rattle ${kind} failed (exit ${code}). See the Problems panel and output.`);
@@ -92,6 +101,35 @@ async function runBuild(kind: "build" | "verify", target?: string): Promise<void
       });
     }),
   );
+}
+
+/** rattle-check / rattle-run / rattle-build on the active file. `proved` selects proof verification; otherwise the wrapper's own default mode applies. */
+async function runCli(tool: CliTool, proved: boolean): Promise<void> {
+  if (!vscode.workspace.isTrusted) {
+    void vscode.window.showWarningMessage("Rattle commands are disabled in untrusted workspaces: upstream says Rattle must not be used on untrusted code.");
+    return;
+  }
+  const folder = vscode.workspace.workspaceFolders?.[0];
+  const doc = vscode.window.activeTextEditor?.document;
+  if (!folder || !doc || !(doc.languageId === "rattle" || doc.fileName.endsWith(".rs"))) {
+    void vscode.window.showWarningMessage("Open a Rattle file (.rt or .rs) in a workspace folder first.");
+    return;
+  }
+  if (running) { void vscode.window.showWarningMessage("A Rattle command is already running."); return; }
+  await doc.save();
+  const cfg = vscode.workspace.getConfiguration("rattle");
+  refreshToolchain();
+  // The wrappers decide how to run, so a configured Docker image only matters when no local wrappers exist.
+  const execution = chooseExecution(cfg.get<string>("execution", "auto"), cli !== undefined);
+  const cmd = cliCommand({
+    tool, input: path.relative(folder.uri.fsPath, doc.uri.fsPath).split(path.sep).join("/"),
+    proved, release: cfg.get<boolean>("cli.release", false),
+    execution, workspaceRoot: folder.uri.fsPath,
+    dockerImage: cfg.get<string>("cli.dockerImage", "ghcr.io/rattle-tools/rattle:full"),
+    wslDistribution: cfg.get<string>("wsl.distribution", ""), cli,
+    platform: process.platform, uid: process.getuid?.(), gid: process.getgid?.(),
+  });
+  await execute(cmd, proved ? "verify" : tool, execution, folder.uri.fsPath);
 }
 
 function publish(text: string, workspaceRoot: string, containerRoot?: string): void {
@@ -107,6 +145,10 @@ function publish(text: string, workspaceRoot: string, containerRoot?: string): v
     byFile.set(d.file, list);
   }
   for (const [file, list] of byFile) diagnostics.set(vscode.Uri.file(file), list);
+}
+
+function cfgProved(): boolean {
+  return vscode.workspace.getConfiguration("rattle").get<boolean>("cli.proved", false);
 }
 
 function packageOfActiveFile(): string | undefined {
@@ -142,9 +184,15 @@ export function activate(context: vscode.ExtensionContext): void {
       if (!t) { void vscode.window.showWarningMessage("No Bazel package (BUILD.bazel) found above the active file."); return; }
       return runBuild("build", t);
     }),
+    vscode.commands.registerCommand("rattle.checkFile", () => runCli("check", cfgProved())),
+    vscode.commands.registerCommand("rattle.verifyFile", () => runCli("check", true)),
+    vscode.commands.registerCommand("rattle.runFile", () => runCli("run", cfgProved())),
     vscode.commands.registerCommand("rattle.detectToolchain", () => {
       const tc = refreshToolchain();
       output.show(true);
+      output.appendLine(cli
+        ? `Wrappers: ${cli.dir} (variant ${cli.variant}) via ${cli.source}`
+        : "Wrappers rattle-run/build/check: not found (they ship with toolchain 0.2.0 and later).");
       output.appendLine(tc
         ? `Toolchain: ${tc.moduleRoot} (${tc.layout}${tc.version ? ", " + tc.version : ""}${tc.upstreamCommit ? ", upstream " + tc.upstreamCommit.slice(0, 7) : ""}) via ${tc.source}`
         : "No local Rattle toolchain found. Set rattle.toolchain.home, install the archive, or use rattle.execution = docker.");

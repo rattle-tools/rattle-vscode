@@ -23,7 +23,7 @@ test("language ids are recognised from file extensions", async () => {
 test("commands are registered", async () => {
   await activate();
   const all = await vscode.commands.getCommands(true);
-  for (const c of ["rattle.build", "rattle.verify", "rattle.buildCurrentPackage", "rattle.detectToolchain", "rattle.showOutput", "rattle.clearDiagnostics"]) {
+  for (const c of ["rattle.build", "rattle.verify", "rattle.checkFile", "rattle.verifyFile", "rattle.runFile", "rattle.buildCurrentPackage", "rattle.detectToolchain", "rattle.showOutput", "rattle.clearDiagnostics"]) {
     assert.ok(all.includes(c), `missing ${c}`);
   }
 });
@@ -70,6 +70,34 @@ test("antt language server wiring: a configured server's diagnostics reach the P
     assert.strictEqual(diags[0].message, "fake antt diagnostic");
   } finally {
     await c.update("anttLanguageServer.path", undefined, vscode.ConfigurationTarget.Workspace);
+  }
+});
+
+test("check and verify use the rattle-check wrapper and show its errors in the Problems panel", async () => {
+  await activate();
+  const c = vscode.workspace.getConfiguration("rattle");
+  const file = path.join(ws(), "rejected/src/lib.rt");
+  const uri = vscode.Uri.file(file);
+  try {
+    await c.update("execution", "local", vscode.ConfigurationTarget.Workspace);
+    await c.update("toolchain.home", path.join(ws(), "fake-home"), vscode.ConfigurationTarget.Workspace);
+    const doc = await vscode.workspace.openTextDocument(uri);
+    await vscode.window.showTextDocument(doc);
+    const messageAfter = async (command) => {
+      await vscode.commands.executeCommand("rattle.clearDiagnostics");
+      await vscode.commands.executeCommand(command);
+      let diags = [];
+      for (let i = 0; i < 50 && diags.length === 0; i++) { await sleep(200); diags = vscode.languages.getDiagnostics(uri); }
+      assert.ok(diags.length >= 1, `diagnostic published after ${command}`);
+      return diags[0].message;
+    };
+    const check = await messageAfter("rattle.checkFile");
+    assert.strictEqual(check, "args: rejected/src/lib.rt", "check passes only the path (no silent --unproved, no --proved)");
+    const verify = await messageAfter("rattle.verifyFile");
+    assert.strictEqual(verify, "args: --proved rejected/src/lib.rt", "verify adds --proved");
+  } finally {
+    await c.update("execution", undefined, vscode.ConfigurationTarget.Workspace);
+    await c.update("toolchain.home", undefined, vscode.ConfigurationTarget.Workspace);
   }
 });
 

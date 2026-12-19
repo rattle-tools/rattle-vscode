@@ -15,6 +15,7 @@ untrusted code. This extension is an early version, not production ready.
 | Detect installed toolchains (setting, `RATTLE_HOME`, `PATH`, `/opt/rattle`) | unit-tested |
 | `Rattle: Build`, `Verify Proofs`, `Build Package of Current File` through Bazel | exercised with a fake `bazel` in a real host; not yet against a real build inside the extension |
 | Compiler and Bazel errors in the Problems panel | tested in a real host with captured real compiler output |
+| Check / Verify / Run the current file with the `rattle-check` / `rattle-run` wrappers (toolchain 0.2.0 and later) | wrapper detection and command lines unit-tested; errors in the Problems panel tested in a real VS Code with fake wrappers; not yet against a real image |
 | Local, Docker and WSL execution | command construction unit-tested; Docker and WSL runs not yet exercised |
 | `antt lsp` for `.antt` files (experimental, off by default) | client wiring tested in a real VS Code against a fake server; untested with a real `antt` binary |
 
